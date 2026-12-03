@@ -891,7 +891,7 @@ btnSubmitScoreEl.addEventListener("click", async () => {
 
     if (ok && data && data.ok) {
       submitMessageEl.textContent = isPractice
-        ? `등록 완료! 난이도 순위 #${data.rank} / ${data.total}명`
+        ? `등록 완료! 난이도 순위 #${data.rank} / ${data.total}개 기록`
         : `등록 완료! 오늘 순위 #${data.rank} / ${data.total}명`;
       submitMessageEl.className = "submit-message success";
       scoreSubmitted = true;
