@@ -460,13 +460,15 @@ async function handleSubmitPracticeScore(request, env) {
     )
     .run();
 
+  // Ranking counts every record, with one entry per (account, score) pair:
+  // a player's repeated identical scores collapse into a single entry.
   const rankRow = await env.DB.prepare(
-    "SELECT COUNT(*) as rank FROM (SELECT account_name, MAX(score) as best FROM practice_scores WHERE difficulty = ? GROUP BY account_name) WHERE best > ?"
+    "SELECT COUNT(*) as rank FROM (SELECT DISTINCT account_name, score FROM practice_scores WHERE difficulty = ? AND score > ?)"
   )
     .bind(difficulty, score)
     .first();
   const totalRow = await env.DB.prepare(
-    "SELECT COUNT(DISTINCT account_name) as total FROM practice_scores WHERE difficulty = ?"
+    "SELECT COUNT(*) as total FROM (SELECT DISTINCT account_name, score FROM practice_scores WHERE difficulty = ?)"
   )
     .bind(difficulty)
     .first();
@@ -482,11 +484,10 @@ async function handlePracticeLeaderboard(request, env) {
   const limit = Math.min(Math.max(1, Number.isNaN(limitParam) ? 20 : limitParam), MAX_LEADERBOARD_LIMIT);
 
   const { results } = await env.DB.prepare(
-    "SELECT nickname, score, created_at FROM (" +
-      "SELECT account_name as nickname, score, created_at, " +
-      "ROW_NUMBER() OVER (PARTITION BY account_name ORDER BY score DESC, created_at ASC) as rn " +
-      "FROM practice_scores WHERE difficulty = ?" +
-      ") WHERE rn = 1 ORDER BY score DESC LIMIT ?"
+    "SELECT account_name as nickname, score, MIN(created_at) as created_at " +
+      "FROM practice_scores WHERE difficulty = ? " +
+      "GROUP BY account_name, score " +
+      "ORDER BY score DESC, created_at ASC LIMIT ?"
   )
     .bind(difficulty, limit)
     .all();
